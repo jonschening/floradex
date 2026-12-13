@@ -1,0 +1,69 @@
+name: Deploy Floradex to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Unpack and prepare site
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf _extract _site
+          mkdir -p _extract _site
+          unzip -q floradex-v1.zip -d _extract
+          echo "Package contents:"
+          find _extract -type f | sort | head -n 300
+          PKG="$(find _extract -name package.json -not -path '*/node_modules/*' | head -n 1 || true)"
+          BUILT=""
+          if [ -n "$PKG" ] && grep -q '"build"[[:space:]]*:' "$PKG"; then
+            ROOT="$(dirname "$PKG")"
+            echo "Building project in $ROOT"
+            (cd "$ROOT" && if [ -f package-lock.json ]; then npm ci; else npm install; fi)
+            if grep -q '"vite"' "$PKG"; then
+              (cd "$ROOT" && npm run build -- --base=./)
+            else
+              (cd "$ROOT" && npm run build)
+            fi
+            for d in dist build out _site public; do
+              if [ -f "$ROOT/$d/index.html" ]; then BUILT="$ROOT/$d"; break; fi
+            done
+          fi
+          if [ -n "$BUILT" ]; then
+            cp -a "$BUILT"/. _site/
+          else
+            INDEX="$(find _extract -name index.html -not -path '*/node_modules/*' | awk -F/ '{print NF, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)"
+            if [ -z "$INDEX" ]; then echo "No index.html found in package" >&2; exit 1; fi
+            SITE_ROOT="$(dirname "$INDEX")"
+            echo "Publishing $SITE_ROOT"
+            cp -a "$SITE_ROOT"/. _site/
+            rm -rf _site/node_modules _site/.git
+          fi
+          test -f _site/index.html
+          touch _site/.nojekyll
+          echo "Site contents:"
+          find _site -type f | sort | head -n 300
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
