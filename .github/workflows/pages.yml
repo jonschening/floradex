@@ -57,7 +57,7 @@ jobs:
             cp -a "$SITE_ROOT"/. _site/
             rm -rf _site/node_modules _site/.git
           fi
-          cp -f index.html _site/index.html; cp -f sw.js _site/sw.js; test -f _site/index.html
+          cp -f index.html _site/index.html; cp -f sw.js _site/sw.js; test -f _site/index.html; cp -f app.js _site/app.js
           touch _site/.nojekyll
           echo "Site contents:"
           find _site -type f | sort | head -n 300
