@@ -1,4 +1,4 @@
-const C='floradex-v4'; /* v1.2.1 m4a import fix: 513 species */
+const C='floradex-v5'; /* v1.2.2 zip voice import: 513 species */
 const ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const ASSETS=['./','index.html','style.css','app.js','worker.js','manifest.json','data/species.json','data/embeddings.f16','data/taxa-enrichment.json','icons/icon-192.png','icons/icon-512.png',
 ORT+'ort.wasm.min.js',ORT+'ort-wasm-simd-threaded.mjs',ORT+'ort-wasm-simd-threaded.wasm'];
